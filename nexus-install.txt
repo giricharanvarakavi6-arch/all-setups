@@ -1,0 +1,20 @@
+yum install java-21-amazon-corretto -y
+
+which wget
+sudo yum install wget -y
+sudo dnf install wget -y
+
+cd /opt
+wget https://download.sonatype.com/nexus/3/nexus-3.96.0-09-linux-x86_64.tar.gz
+tar -xvzf /opt/nexus-3.96.0-09-linux-x86_64.tar.gz -C /opt
+
+useradd nexus
+chown -R nexus:nexus nexus-3.96.0-09 sonatype-work
+su - nexus
+cd /opt/nexus-3.96.0-09/bin/
+./nexus start
+
+------------------------------------------------------------------------------------------------------------------------------------
+
+to get password -- cat /opt/sonatype-work/nexus3/admin.password
+The default username is: admin
