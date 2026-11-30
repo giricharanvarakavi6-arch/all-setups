@@ -1,0 +1,56 @@
+
+#!/bin/bash
+set -e
+
+echo "=================================="
+echo "Installing SonarQube 8.9.6 on AWS"
+echo "=================================="
+
+# Step 1: Update Amazon Linux
+dnf update -y
+
+# Step 2: Install Docker
+dnf install docker -y
+
+# Step 3: Enable and start Docker
+systemctl enable --now docker
+
+# Step 4: Verify Docker
+docker --version
+
+# Step 5: Configure kernel parameters
+cat >> /etc/sysctl.d/99-sonarqube.conf <<EOF
+vm.max_map_count=524288
+fs.file-max=131072
+EOF
+
+sysctl --system
+
+# Step 6: Create persistent Docker volumes
+docker volume create sonar_data
+docker volume create sonar_extensions
+docker volume create sonar_logs
+
+# Step 7: Download SonarQube 8.9.6 image
+docker pull sonarqube:8.9.6-community
+
+# Step 8: Start SonarQube container
+docker run -d \
+  --name sonarqube \
+  --restart unless-stopped \
+  -p 9000:9000 \
+  --ulimit nofile=65536:65536 \
+  -v sonar_data:/opt/sonarqube/data \
+  -v sonar_extensions:/opt/sonarqube/extensions \
+  -v sonar_logs:/opt/sonarqube/logs \
+  sonarqube:8.9.6-community
+
+# Step 9: Display container status
+docker ps -a
+
+echo "=================================="
+echo "SonarQube installation initiated"
+echo "=================================="
+
+# Step 10: Display logs
+docker logs --tail 100 sonarqube
