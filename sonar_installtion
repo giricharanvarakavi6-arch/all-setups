@@ -54,3 +54,41 @@ echo "=================================="
 
 # Step 10: Display logs
 docker logs --tail 100 sonarqube
+
+Verify SonarQube
+docker ps
+
+Monitor startup:
+docker logs -f sonarqube
+
+
+
+
+IP address for sonar: ---------
+http://YOUR_EC2_PUBLIC_IP:9000
+
+------------------------------------------------------------------------
+
+
+
+
+Task
+Command
+
+Check status
+docker ps
+
+View logs
+docker logs -f sonarqube
+
+Stop SonarQube
+docker stop sonarqube
+
+Start SonarQube
+docker start sonarqube
+
+Restart SonarQube
+docker restart sonarqube
+
+Remove container
+docker rm -f sonarqube
