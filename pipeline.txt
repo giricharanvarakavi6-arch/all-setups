@@ -1,0 +1,114 @@
+
+pipeline {
+    agent {
+        node {
+            label 'prod'
+        }
+    }
+
+    tools {
+        maven 'mymaven'
+    }
+
+    environment {
+        SONARQUBE_SERVER = 'MySonarQube'
+        SONAR_PROJECT_KEY = 'my-project'
+        SONAR_HOST_URL = 'http://16.170.228.124:9000'
+
+        GIT_URL = 'https://github.com/giricharanvarakavi6-arch/dockerwebapp.git'
+        GIT_BRANCH = 'master'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Checking out source code from GitHub...'
+
+                git branch: "${GIT_BRANCH}",
+                    url: "${GIT_URL}"
+            }
+        }
+
+        stage('Build and Unit Test') {
+            steps {
+                echo 'Building application and running unit tests...'
+
+                sh 'mvn clean install'
+            }
+        }
+
+        stage('CQA') {
+            steps {
+                echo 'Starting SonarQube Code Quality Analysis'
+
+                withSonarQubeEnv("${SONARQUBE_SERVER}") {
+
+                    sh '''
+                        mvn org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar \
+                        -Dsonar.projectKey=${SONAR_PROJECT_KEY} \
+                        -Dsonar.host.url=${SONAR_HOST_URL}
+                    '''
+                }
+            }
+        }
+        stage ('QualityGates') {
+            steps {
+                waitForQualityGate abortPipeline: true, credentialsId: 'sonar-password'
+            }
+        }
+        stage ('Nexus Artifact') {
+            steps {
+                nexusArtifactUploader artifacts: [[artifactId: 'vprofile', classifier: '', file: 'target/vprofile-v2.war', type: 'war']], credentialsId: 'nexus-login', groupId: 'com.visualpathit', nexusUrl: '13.51.206.104:8081/', nexusVersion: 'nexus3', protocol: 'http', repository: 'myrepo', version: 'v2'
+            }
+        }
+        stage('Docker Build') {
+            steps {
+                echo 'Building Docker Image'
+                sh '''
+                    cp -r target Docker-app
+                    docker build -t appimage Docker-app
+                    docker build -t dbimage Docker-db
+                '''
+            }
+        }
+        stage ('Image scan with TRIVY') {
+            steps {
+                sh 'trivy image appimage >> app-image-report.txt'
+                sh 'trivy image dbimage >> db-image-report.txt'
+                
+            }
+        }
+        stage ('Registry') {
+            steps {
+                script {
+                    withDockerRegistry(credentialsId: 'dockerhub') {
+                        sh 'docker tag appimage giricharan123/flm:javaapp'
+                        sh 'docker tag dbimage giricharan123/flm:db'
+                        sh 'docker push giricharan123/flm:javaapp'
+                        sh 'docker push giricharan123/flm:db'
+                    }
+                }
+            }
+        }
+        stage ('Deployment') {
+            steps {
+                sh 'docker stack deploy myapp --compose-file=compose.yml'
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Pipeline execution completed.'
+        }
+
+        success {
+            echo 'Pipeline executed successfully!'
+        }
+
+        failure {
+            echo 'Pipeline failed. Check console output.'
+        }
+    }
+}
