@@ -55,10 +55,10 @@ echo "=================================="
 # Step 10: Display logs
 docker logs --tail 100 sonarqube
 
-Verify SonarQube
+# Verify SonarQube
 docker ps
 
-Monitor startup:
+# Monitor startup:
 docker logs -f sonarqube
 
 
